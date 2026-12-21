@@ -102,6 +102,29 @@ test_that("raw param works", {
   )
 })
 
+test_that(".processEntry removes discontinued cross-references from parsed DR", {
+  entry <- c(
+    "ID   NCI-H292",
+    "AC   CVCL_0455",
+    "DT   Created: 04-04-12; Last updated: 10-09-24; Version: 28",
+    "CA   Cancer cell line",
+    "CC   Discontinued: DepMap; ACH-000474; true.",
+    "CC   Discontinued: KCLB; 21848; probable.",
+    "DR   ATCC; CRL-1848",
+    "DR   DepMap; ACH-000474",
+    "DR   DepMap; ACH-000681",
+    "DR   KCLB; 21848"
+  )
+  result <- AnnotationGx:::.processEntry(entry)
+  xrefs <- result[["crossReferences"]][[1L]]
+
+  expect_true(is.list(xrefs))
+  expect_false("ACH-000474" %in% unlist(xrefs))
+  expect_false("21848" %in% unlist(xrefs))
+  expect_true("CRL-1848" %in% unlist(xrefs))
+  expect_true("ACH-000681" %in% unlist(xrefs))
+})
+
 
 test_that("parsed works", {
   (result1 <- mapCell2Accession("22RV1", parsed = FALSE))$diseases
