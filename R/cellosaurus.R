@@ -322,6 +322,27 @@ mapCell2Accession <- function(
 
   x <- .split_cellosaurus_lines(x)
 
+  ## Filter out discontinued identifiers from DR before formatting CC and DR
+  ## (e.g. "CVCL_0455": "CC   Discontinued: DepMap; ACH-000474; true.").
+  if (!is.null(x[["CC"]]) && !is.null(x[["DR"]])) {
+    discontinued <- grep(
+      pattern = "^Discontinued: ",
+      x = x[["CC"]],
+      value = TRUE
+    )
+    if (length(discontinued) > 0L) {
+      discontinued <- sub(
+        pattern = "^Discontinued: (.+);[^;]+$",
+        replacement = "\\1",
+        x = discontinued
+      )
+      x[["DR"]] <- setdiff(x = x[["DR"]], y = discontinued)
+      if (length(x[["DR"]]) == 0L) {
+        x[["DR"]] <- NULL
+      }
+    }
+  }
+
   if ("CC" %in% names(x)) {
     x <- .formatComments(x)
   }
@@ -355,22 +376,6 @@ mapCell2Accession <- function(
     } else {
       dt[[key]] <- x[key]
     }
-  }
-
-  ## Filter out discontinued identifiers from DR (e.g. "CVCL_0455").
-  discontinued <- grep(
-    pattern = "Discontinued:",
-    x = x[["CC"]],
-    fixed = TRUE,
-    value = TRUE
-  )
-  if (length(discontinued) > 0L) {
-    discontinued <- sub(
-      pattern = "^Discontinued: (.+);.+$",
-      replacement = "\\1",
-      x = discontinued
-    )
-    dt[["DR"]] <- list(setdiff(x = x[["DR"]], y = discontinued))
   }
   # create data.table of lists
   responses_dt <- dt
